@@ -28,7 +28,8 @@ CONFIG_PATH = appdata_dir() / "config.json"
 
 
 def default_save_folder() -> str:
-    return str(Path.home() / "Pictures" / "Claude Screenshots")
+    # No spaces in the path so the pasted path is recognized as a single token.
+    return str(Path.home() / "Pictures" / "ClaudeScreenshots")
 
 
 @dataclass
@@ -45,8 +46,10 @@ class Config:
     save_folder: str = field(default_factory=default_save_folder)
     # Global hotkey string understood by the `keyboard` library.
     hotkey: str = "insert"
-    # How the screenshot is handed to the terminal.
-    insertion_method: str = "image"          # "image" | "path"
+    # How the screenshot is handed to the terminal. "path" pastes the saved
+    # file's path as text (works everywhere); "image" pastes the bitmap, which
+    # Windows Terminal does NOT forward to Claude Code — so "path" is the default.
+    insertion_method: str = "path"           # "path" | "image"
     # Whether to focus the target window and send Ctrl+V automatically.
     auto_paste: bool = True
     # Launch on Windows login.

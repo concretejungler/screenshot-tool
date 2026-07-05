@@ -11,6 +11,9 @@ import win32gui
 
 from screenshot_tool import capture, clipboard, region_overlay, targeting
 from screenshot_tool.config import Config
+from screenshot_tool.log import get_logger
+
+log = get_logger()
 
 
 def _timestamp_name() -> str:
@@ -54,38 +57,53 @@ def perform_insert(
     """Run the full capture-and-insert flow. Returns the saved path, or None if
     the capture was cancelled (e.g. the region selection was aborted)."""
 
+    log.info("perform_insert: action=%s method=%s target_mode=%s",
+             config.insert_action, config.insertion_method, config.target_mode)
+
     # 1. Decide the target terminal before the overlay can steal focus.
     target_hwnd = _resolve_target(config, tracker)
+    log.info("resolved target hwnd=%s", target_hwnd)
 
     # 2. Capture.
     if config.insert_action == "region":
         bbox = region_overlay.select_region()
         if bbox is None:
+            log.info("region selection cancelled")
             return None  # user cancelled the selection
         img = capture.capture_region(bbox)
     else:
         img = capture.capture_fullscreen(config.fullscreen_scope)
+    log.info("captured image %s", img.size)
 
     # 3. Save a timestamped PNG.
     folder = config.ensure_save_folder()
     path = folder / _timestamp_name()
     img.save(path, "PNG")
+    log.info("saved %s", path)
 
-    # 4. Put it on the clipboard (image, or the file path as text).
+    # 4. Put it on the clipboard (the file path as text, or the bitmap).
     if config.insertion_method == "path":
-        clipboard.copy_text(str(path))
+        # Trailing space so the path is a complete token in the prompt.
+        clipboard.copy_text(str(path) + " ")
+        log.info("copied path to clipboard as text")
     else:
         clipboard.copy_image(img)
+        log.info("copied image to clipboard")
 
     # 5. Focus the target terminal and paste.
     if config.auto_paste:
-        if target_hwnd and targeting.focus_window(target_hwnd):
-            time.sleep(0.12)  # let the window settle before sending keys
-            targeting.send_paste()
-        elif notify:
-            if target_hwnd:
-                notify("Couldn't focus the terminal — image is on the clipboard, press Ctrl+V.")
-            else:
-                notify("No Windows Terminal found — image copied to clipboard.")
+        if target_hwnd:
+            focused = targeting.focus_window(target_hwnd)
+            log.info("focus_window -> %s", focused)
+            if focused:
+                time.sleep(0.12)  # let the window settle before sending keys
+                targeting.send_paste()
+                log.info("sent Ctrl+V")
+            elif notify:
+                notify("Couldn't focus the terminal — it's on the clipboard, press Ctrl+V.")
+        else:
+            log.info("no target terminal found")
+            if notify:
+                notify("No Windows Terminal found — copied to clipboard.")
 
     return path

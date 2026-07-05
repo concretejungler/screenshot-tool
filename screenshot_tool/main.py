@@ -10,8 +10,11 @@ from screenshot_tool import autostart, insert as insert_mod, targeting
 from screenshot_tool.config import Config
 from screenshot_tool.dpi import set_dpi_awareness
 from screenshot_tool.hotkey import HotkeyManager
+from screenshot_tool.log import get_logger
 from screenshot_tool.settings_window import open_settings
 from screenshot_tool.tray import Tray
+
+log = get_logger()
 
 
 def launch_command() -> str:
@@ -43,11 +46,19 @@ class App:
 
     # --- lifecycle ---------------------------------------------------------
     def start(self) -> None:
+        log.info("starting: hotkey=%s method=%s", self.config.hotkey, self.config.insertion_method)
         set_dpi_awareness()
+        try:
+            self.config.save()  # ensure a config.json exists for transparency
+        except Exception:
+            pass
         self.tracker.start()
         self._apply_autostart()
         if not self._register_hotkey():
+            log.warning("hotkey registration failed for %s", self.config.hotkey)
             self.tray.notify(f"Couldn't register hotkey '{self.config.hotkey}'.")
+        else:
+            log.info("hotkey registered: %s", self.config.hotkey)
         self.tray.run()  # blocks until quit
 
     def quit(self) -> None:
@@ -78,6 +89,7 @@ class App:
         try:
             insert_mod.perform_insert(self.config, self.tracker, notify=self.tray.notify)
         except Exception as e:  # never let a capture crash the app
+            log.exception("capture failed")
             self.tray.notify(f"Capture failed: {e}")
 
     def toggle_pause(self) -> None:
