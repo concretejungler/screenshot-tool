@@ -61,8 +61,10 @@ def perform_insert(
              config.insert_action, config.insertion_method, config.target_mode)
 
     # 1. Decide the target terminal before the overlay can steal focus.
-    target_hwnd = _resolve_target(config, tracker)
-    log.info("resolved target hwnd=%s", target_hwnd)
+    #    Only needed when auto-paste is on; otherwise we just copy to clipboard.
+    target_hwnd = _resolve_target(config, tracker) if config.auto_paste else None
+    if config.auto_paste:
+        log.info("resolved target hwnd=%s", target_hwnd)
 
     # 2. Capture.
     if config.insert_action == "region":
@@ -90,7 +92,7 @@ def perform_insert(
         clipboard.copy_image(img)
         log.info("copied image to clipboard")
 
-    # 5. Focus the target terminal and paste.
+    # 5. Either paste automatically, or just leave it on the clipboard.
     if config.auto_paste:
         if target_hwnd:
             focused = targeting.focus_window(target_hwnd)
@@ -105,5 +107,10 @@ def perform_insert(
             log.info("no target terminal found")
             if notify:
                 notify("No Windows Terminal found — copied to clipboard.")
+    else:
+        # Default: path is on the clipboard, user pastes it themselves.
+        log.info("path on clipboard; manual paste")
+        if notify:
+            notify("Screenshot saved — path copied. Press Ctrl+V to paste.")
 
     return path

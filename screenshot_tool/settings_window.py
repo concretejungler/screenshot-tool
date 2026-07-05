@@ -25,9 +25,24 @@ SCOPE_LABELS = {
     "Primary monitor": "primary",
 }
 METHOD_LABELS = {
-    "Paste image (default)": "image",
-    "Paste file path": "path",
+    "Paste file path (default)": "path",
+    "Paste image": "image",
 }
+
+# Common hotkey choices offered in the editable dropdown. Any string the
+# `keyboard` library understands also works if typed directly.
+HOTKEY_SUGGESTIONS = [
+    "insert",
+    "print screen",
+    "f6",
+    "f7",
+    "f8",
+    "f9",
+    "f10",
+    "f12",
+    "ctrl+shift+s",
+    "ctrl+shift+2",
+]
 
 
 def _label_for(mapping: dict[str, str], value: str, default_label: str) -> str:
@@ -72,7 +87,7 @@ def _run_dialog(config: Config, on_save: Callable[[Config], None]) -> None:
     save_folder_var = tk.StringVar(value=config.save_folder)
     hotkey_var = tk.StringVar(value=config.hotkey)
     method_var = tk.StringVar(
-        value=_label_for(METHOD_LABELS, config.insertion_method, "Paste image (default)")
+        value=_label_for(METHOD_LABELS, config.insertion_method, "Paste file path (default)")
     )
     auto_paste_var = tk.BooleanVar(value=config.auto_paste)
     startup_var = tk.BooleanVar(value=config.start_with_windows)
@@ -187,13 +202,18 @@ def _run_dialog(config: Config, on_save: Callable[[Config], None]) -> None:
         row=0, column=1, sticky="e"
     )
 
-    ttk.Label(output, text="Hotkey:").grid(row=1, column=0, sticky="w", pady=2)
+    ttk.Label(output, text="Screenshot key:").grid(row=1, column=0, sticky="w", pady=2)
     hotkey_row = ttk.Frame(output)
     hotkey_row.grid(row=1, column=1, sticky="ew", pady=2)
-    ttk.Entry(hotkey_row, textvariable=hotkey_var, width=18).grid(
-        row=0, column=0, sticky="w"
-    )
-    ttk.Label(hotkey_row, text="(e.g. insert, ctrl+shift+s)").grid(
+    # Editable combobox: pick a common key from the list, or type any hotkey
+    # string the `keyboard` library understands.
+    ttk.Combobox(
+        hotkey_row,
+        textvariable=hotkey_var,
+        values=HOTKEY_SUGGESTIONS,
+        width=16,
+    ).grid(row=0, column=0, sticky="w")
+    ttk.Label(hotkey_row, text="(pick one or type, e.g. ctrl+shift+s)").grid(
         row=0, column=1, sticky="w", padx=(6, 0)
     )
 

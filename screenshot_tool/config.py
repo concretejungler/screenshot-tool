@@ -50,8 +50,10 @@ class Config:
     # file's path as text (works everywhere); "image" pastes the bitmap, which
     # Windows Terminal does NOT forward to Claude Code — so "path" is the default.
     insertion_method: str = "path"           # "path" | "image"
-    # Whether to focus the target window and send Ctrl+V automatically.
-    auto_paste: bool = True
+    # Whether to focus the target window and send Ctrl+V automatically. Off by
+    # default: the hotkey just copies the path to the clipboard so you can paste
+    # it yourself wherever you want.
+    auto_paste: bool = False
     # Launch on Windows login.
     start_with_windows: bool = True
 

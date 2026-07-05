@@ -6,7 +6,7 @@ import sys
 import threading
 from pathlib import Path
 
-from screenshot_tool import autostart, insert as insert_mod, targeting
+from screenshot_tool import autostart, insert as insert_mod, single_instance, targeting
 from screenshot_tool.config import Config
 from screenshot_tool.dpi import set_dpi_awareness
 from screenshot_tool.hotkey import HotkeyManager
@@ -128,6 +128,21 @@ class App:
 
 
 def main() -> None:
+    if single_instance.already_running():
+        log.info("another instance is already running; exiting")
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(
+                0,
+                "Screenshot Tool is already running.\n"
+                "Look for the camera icon in your system tray.",
+                "Screenshot Tool",
+                0x40,  # MB_ICONINFORMATION
+            )
+        except Exception:
+            pass
+        return
     App().start()
 
 
