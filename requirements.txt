@@ -1,0 +1,6 @@
+Pillow>=9.0
+mss>=9.0
+pystray>=0.19
+keyboard>=0.13
+pywin32>=305
+pyinstaller>=6.0
